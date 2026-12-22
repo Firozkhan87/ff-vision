@@ -2,5 +2,5 @@
   "on": true,
   "message": "অ্যাপ সাময়িকভাবে বন্ধ আছে",
   "notice": "",
-  "api": "এখানে Apps Script Web app URL বসান"
+  "api": "https://script.google.com/macros/s/..../exec"
 }
