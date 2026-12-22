@@ -19,6 +19,7 @@ button{cursor:pointer;transition:transform .12s,background .2s}button:active{tra
 b.big{font-size:2rem;font-weight:700;color:#fff}b.big .due{color:#ff9d9d}header,#h,#h b{color:#0b1533!important}#h{font-size:1.1rem;font-weight:600}#h b{font-size:2.8rem}.r{font-size:1.1rem}
 input[type=checkbox]{width:22px;height:22px;margin:0 8px 0 0;vertical-align:middle;accent-color:#e0bd6a}
 body{font-size:14px}header{padding:12px}header img{width:80px}header{font-size:1rem}#h{font-size:.85rem;font-weight:500}#h b{font-size:1.8rem}.c{padding:10px 12px;margin:8px 0;border-top-width:3px}.g{gap:8px;margin:8px 0}.g .c{margin:0}b.big{font-size:1.3rem}.r{font-size:.95rem;padding:5px 0}.bar{height:7px;margin-bottom:6px}nav button{padding:7px 2px;font-size:.85rem}input,select,button{padding:8px}
+summary{padding:10px;margin:5px 0;border:1px solid #35473f;border-radius:10px;cursor:pointer}
 </style>
 <main><header><img src="logo.png" alt=""><div>Friends &amp; Family Vision-2035</div><div id="h"></div></header><div id="v">লোড হচ্ছে…</div>
 <p style="text-align:center">Designed by Md. Firoz khan</p></main>
@@ -60,8 +61,8 @@ function render(){
     const last=Math.max(due(),...D.payments.filter(p=>p.no==me).map(p=>(+p.month.slice(0,4)-START[0])*12+ +p.month.slice(5)-START[1]+1));
     h+=pick+'<div class="g">'+card(tk(net(me)),'আমার মোট জমা')+card('<span class="due">'+tk(owed(me))+'</span>','আমার বাকি')+'</div>'+`<div class="c">${esc(m.name)}<br>ফোন: ${esc(m.phone)}<br>ঠিকানা: ${esc(m.address)}</div><div class="c">`+Array.from({length:last},(_,i)=>`<div class="r"><span>${key(i)}</span><span>${net(me,key(i))>0?'✓ জমা':'বাকি'}</span></div>`).join('')+'</div><div class="c">কে কখন এন্ট্রি দিল'+D.payments.filter(p=>p.no==me).map(p=>`<div class="r"><span>${p.month} (${tk(p.amount)})</span><span>${esc(p.by)}, ${esc(p.time)}</span></div>`).join('')+'</div>';
   }
-  if(tab=='admin'&&D.admin)h+=pick+`<div class="c"><b>মাস বেছে টিক দিন</b>${Array.from({length:Math.max(due()+24,0)},(_,i)=>{const k=key(i),p=net(me,k)>0;return `<label class="r"><span><input type="checkbox" value="${k}" data-p="${p?1:0}"> ${new Date(k+'-01T00:00').toLocaleDateString('bn-BD',{month:'long'})} ${k.slice(0,4)}</span><span class="${!p&&i<due()?'due':''}">${p?'✓ জমা':i<due()?'বাকি':'অগ্রিম'}</span></label>`}).join('')}<button data-pay="m">টিক দেওয়া মাসের জমা দিন</button><button data-undo="m">টিক দেওয়া মাসের জমা বাতিল</button></div>
-  <div class="c">আমার (ক্যাশিয়ার) নতুন PIN<input id="np" type="password" inputmode="numeric" placeholder="৪-৮ সংখ্যা"><button data-pin="1">আমার PIN বদলান</button></div><div class="c">সদস্যের তথ্য<input id="mp" type="password" inputmode="numeric" placeholder="সদস্যের নতুন PIN (না বদলালে খালি)"><input id="n" placeholder="নাম" value="${esc(m.name)}"><input id="p" placeholder="ফোন" value="${esc(m.phone)}"><input id="a" placeholder="ঠিকানা" value="${esc(m.address)}"><button data-save="old">সংরক্ষণ</button><button data-save="new">নতুন সদস্য হিসেবে যোগ</button></div>`;
+  if(tab=='admin'&&D.admin)h+=pick+`<div class="c"><details><summary>মাস বেছে নিন ▾</summary><div style="max-height:240px;overflow:auto">${Array.from({length:Math.max(due()+24,0)},(_,i)=>{const k=key(i),p=net(me,k)>0;return `<label class="r"><span><input type="checkbox" value="${k}" data-p="${p?1:0}"> ${new Date(k+'-01T00:00').toLocaleDateString('bn-BD',{month:'long'})} ${k.slice(0,4)}</span><span class="${!p&&i<due()?'due':''}">${p?'✓ জমা':i<due()?'বাকি':'অগ্রিম'}</span></label>`}).join('')}</div></details><button data-pay="m">টিক দেওয়া মাসের জমা দিন</button><button data-undo="m">টিক দেওয়া মাসের জমা বাতিল</button></div>
+  <div class="c">ক্যাশিয়ারের নতুন পাসওয়ার্ড<input id="np" type="password" inputmode="numeric" placeholder="৪-৮ সংখ্যা দিন"><button data-pin="1">পাসওয়ার্ড পরিবর্তন করুন</button></div><div class="c">সদস্যের তথ্য<input id="mp" type="password" inputmode="numeric" placeholder="সদস্যের নতুন পাসওয়ার্ড (না বদলালে খালি)"><input id="n" placeholder="নাম" value="${esc(m.name)}"><input id="p" placeholder="ফোন" value="${esc(m.phone)}"><input id="a" placeholder="ঠিকানা" value="${esc(m.address)}"><button data-save="old">সংরক্ষণ</button><button data-save="new">নতুন সদস্য হিসেবে যোগ</button></div>`;
   $('v').innerHTML='<div class="'+(tab!=shown?'in':'')+'">'+h+'</div>';shown=tab;
 }
 document.addEventListener('click',e=>{
@@ -73,7 +74,7 @@ document.addEventListener('click',e=>{
     if(!n)alert(d.pay?'বাকি বা অগ্রিম মাসে টিক দিন':'জমা হওয়া মাসে টিক দিন');
     else if(confirm(me+' নম্বর সদস্যের '+n+' মাসের '+(d.pay?'জমা (৳'+n*FEE+')?':'জমা বাতিল?'))){b.textContent='অপেক্ষা করুন…';send({action:d.pay?'payMonths':'undoMonths',no:me,months})}
   }
-  else if(d.pin){const v=$('np').value;if(!/^\d{4,8}$/.test(v))alert('৪-৮ সংখ্যার পিন দিন');else api({action:'myPin',newPin:v}).then(()=>{pin=v;alert('PIN বদলেছে');render()}).catch(e=>alert(e.message))}
+  else if(d.pin){const v=$('np').value;if(!/^\d{4,8}$/.test(v))alert('৪-৮ সংখ্যা দিনর পিন দিন');else api({action:'myPin',newPin:v}).then(()=>{pin=v;alert('পাসওয়ার্ড পরিবর্তন হয়েছে');render()}).catch(e=>alert(e.message))}
   else if(d.save)send({action:'save',mpin:$('mp').value,no:d.save=='new'?0:me,name:$('n').value,phone:$('p').value,address:$('a').value});
 });
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')$('go').click()});
