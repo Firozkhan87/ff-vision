@@ -1,0 +1,56 @@
+<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friends & Family Vision-2035</title>
+<style>
+body{margin:0;font:16px/1.5 sans-serif;background:#eef1f7;color:#14203f}main{max-width:30rem;margin:auto;padding:12px}
+header{background:#142f6b;color:#fff;text-align:center;border-radius:12px;padding:12px}header img{width:110px;border-radius:50%}
+.c{background:#fff;border-top:3px solid #c9a24b;border-radius:10px;padding:10px;margin:8px 0}b.big{display:block;font-size:1.5rem}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0;border:1px solid #bcc6da;border-radius:8px}
+button{background:#142f6b;color:#fff}nav{display:flex;gap:4px}.r{display:flex;justify-content:space-between;border-bottom:1px solid #e3e7f0;padding:6px 0}.due{color:#a8323a}
+</style>
+<main><header><img src="logo.png" alt=""><div>Friends &amp; Family Vision-2035</div></header><div id="v">লোড হচ্ছে…</div>
+<p style="text-align:center">Designed by Md. Firoz khan</p></main>
+<script>
+const FEE=1000,START=[2026,10];
+let C,D,pin='',tab='dash',me=1;
+const $=id=>document.getElementById(id),tk=n=>'৳'+n.toLocaleString('bn-BD');
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=i=>{const d=new Date(START[0],START[1]-1+i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const due=()=>{const d=new Date();return (d.getFullYear()-START[0])*12+d.getMonth()+2-START[1]};
+const net=(no,m)=>D.payments.filter(p=>p.no==no&&(!m||p.month==m)).reduce((t,p)=>t+p.amount,0);
+const owed=no=>{let n=0;for(let i=0;i<due();i++)if(net(no,key(i))<=0)n++;return n*FEE};
+async function api(body){
+  const r=await (await fetch(C.api,{method:'POST',body:JSON.stringify({pin,...body})})).json();
+  if(r.error)throw Error(r.error);D=r;
+}
+async function send(body){
+  try{document.querySelectorAll('button').forEach(b=>b.disabled=true);await api(body);render()}
+  catch(e){alert(e.message);D?render():login()}
+}
+function login(){$('v').innerHTML='<div class="c">পিন দিন<input id="pin" type="password" inputmode="numeric"><button id="go">ঢুকুন</button></div>'}
+function render(){
+  const M=D.members,card=(v,l)=>`<div class="c"><b class="big">${v}</b>${l}</div>`;
+  const pick=`<select id="who">${M.map(m=>`<option value="${m.no}" ${m.no==me?'selected':''}>${m.no}. ${esc(m.name)}</option>`).join('')}</select>`;
+  const m=M.find(x=>x.no==me)||{};
+  let h=C.notice?`<div class="c">${esc(C.notice)}</div>`:'';
+  h+='<nav><button data-t="dash">ড্যাশবোর্ড</button><button data-t="all">সদস্য</button><button data-t="me">হিসাব</button>'+(D.admin?'<button data-t="admin">এন্ট্রি</button>':'')+'</nav>';
+  if(tab=='dash')h+=card(tk(D.payments.reduce((t,p)=>t+p.amount,0)),'মোট জমা')+card(tk(M.reduce((t,x)=>t+owed(x.no),0)),'মোট বাকি')+card(M.length+'/৫০','সদস্য');
+  if(tab=='all')h+='<div class="c">'+M.map(x=>`<div class="r"><span>${x.no}. ${esc(x.name)}</span><span class="${owed(x.no)?'due':''}">${owed(x.no)?'বাকি '+tk(owed(x.no)):'✓'}</span></div>`).join('')+'</div>';
+  if(tab=='me'){
+    const last=Math.max(due(),...D.payments.filter(p=>p.no==me).map(p=>(+p.month.slice(0,4)-START[0])*12+ +p.month.slice(5)-START[1]+1));
+    h+=pick+`<div class="c">${esc(m.name)}<br>ফোন: ${esc(m.phone)}<br>ঠিকানা: ${esc(m.address)}</div><div class="c">`+Array.from({length:last},(_,i)=>`<div class="r"><span>${key(i)}</span><span>${net(me,key(i))>0?'✓ জমা':'বাকি'}</span></div>`).join('')+'</div><div class="c">কে কখন এন্ট্রি দিল'+D.payments.filter(p=>p.no==me).map(p=>`<div class="r"><span>${p.month} (${tk(p.amount)})</span><span>${esc(p.by)}, ${esc(p.time)}</span></div>`).join('')+'</div>';
+  }
+  if(tab=='admin'&&D.admin)h+=pick+`<div class="c">জমা<nav>${[1,2,3].map(n=>`<button data-pay="${n}">${n} মাস</button>`).join('')}</nav><button data-undo="1">ভুল হলে: শেষ মাস বাতিল</button></div>
+  <div class="c">সদস্যের তথ্য<input id="n" placeholder="নাম" value="${esc(m.name)}"><input id="p" placeholder="ফোন" value="${esc(m.phone)}"><input id="a" placeholder="ঠিকানা" value="${esc(m.address)}"><button data-save="old">সংরক্ষণ</button><button data-save="new">নতুন সদস্য হিসেবে যোগ</button></div>`;
+  $('v').innerHTML=h;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id=='go'){pin=$('pin').value;D=null;send({action:'get'})}
+  else if(d.t){tab=d.t;render()}
+  else if(d.pay&&confirm(me+' নম্বর সদস্যের '+d.pay+' মাসের জমা?'))send({action:'pay',no:me,count:+d.pay});
+  else if(d.undo&&confirm('শেষ মাসের জমা বাতিল করবেন?'))send({action:'undo',no:me});
+  else if(d.save)send({action:'save',no:d.save=='new'?0:me,name:$('n').value,phone:$('p').value,address:$('a').value});
+});
+document.addEventListener('change',e=>{if(e.target.id=='who'){me=+e.target.value;render()}});
+fetch('control.json?'+Date.now()).then(r=>r.json()).then(c=>{C=c;c.on?login():$('v').textContent=c.message}).catch(()=>$('v').textContent='control.json পড়া যায়নি');
+</script>
