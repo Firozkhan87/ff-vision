@@ -1,5 +1,5 @@
 {
-  "on": false,
+  "on": true,
   "message": "অ্যাপ সাময়িকভাবে বন্ধ আছে",
   "notice": "",
   "api": "https://script.google.com/macros/s/AKfycbwuh1JRDgQwNd-Q0S82hF7oaZF2zo0wgaA3q_QSwkvVUhfkezx52KYKw8J3InkxGVW-/exec"
