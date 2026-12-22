@@ -24,7 +24,7 @@ body{font-size:14px}header{padding:12px}header img{width:80px}header{font-size:1
 <p style="text-align:center">Designed by Md. Firoz khan</p></main>
 <script>
 const FEE=1000,START=[2026,10];
-let C,D,pin='',tab='dash',me=1,shown='';try{me=+localStorage.getItem('me')||1}catch{}
+let C,D,who='',pin='',tab='dash',me=1,shown='';try{me=+localStorage.getItem('me')||1}catch{}
 const $=id=>document.getElementById(id),tk=n=>'৳'+n.toLocaleString('en-IN');
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const key=i=>{const d=new Date(START[0],START[1]-1+i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -32,18 +32,25 @@ const due=()=>{const d=new Date();return (d.getFullYear()-START[0])*12+d.getMont
 const net=(no,m)=>D.payments.filter(p=>p.no==no&&(!m||p.month==m)).reduce((t,p)=>t+p.amount,0);
 const owed=no=>{let n=0;for(let i=0;i<due();i++)if(net(no,key(i))<=0)n++;return n*FEE};
 async function api(body){
-  const r=await (await fetch(C.api,{method:'POST',body:JSON.stringify({pin,...body})})).json();
+  const r=await (await fetch(C.api,{method:'POST',body:JSON.stringify({pin,who,...body})})).json();
   if(r.error)throw Error(r.error);D=r;
 }
 async function send(body){
   try{document.querySelectorAll('button').forEach(b=>b.disabled=true);await api(body);render()}
   catch(e){alert(e.message);D?render():login()}
 }
-function login(){$('h').innerHTML='';$('v').innerHTML='<div class="c">পিন দিন<input id="pin" type="password" inputmode="numeric"><button id="go">ঢুকুন</button></div>'}
+function login(){$('h').innerHTML='';$('v').innerHTML='<div class="c">সদস্য নম্বর (ক্যাশিয়ার হলে খালি রাখুন)<input id="ln" type="number" inputmode="numeric">পিন দিন<input id="pin" type="password" inputmode="numeric"><button id="go">ঢুকুন</button></div>'}
 function render(){
   const M=D.members,cur=key(due()-1),sum=a=>a.reduce((t,p)=>t+p.amount,0),mon=k=>new Date(k+'-01T00:00').toLocaleDateString('bn-BD',{month:'long',year:'numeric'}),bn=n=>n.toLocaleString('en-IN'),paid=k=>M.filter(x=>net(x.no,k)>0).length,card=(v,l)=>`<div class="c"><b class="big">${v}</b>${l}</div>`;
   const pick=`<select id="who">${M.map(m=>`<option value="${m.no}" ${m.no==me?'selected':''}>${m.no}. ${esc(m.name)}</option>`).join('')}</select>`;
   const m=M.find(x=>x.no==me)||{};
+  if(!D.admin){
+    me=D.you;const m=M[0]||{name:''};
+    $('h').innerHTML=`${esc(m.name)}, আমার মোট জমা<b>${tk(net(me))}</b>বাকি ${tk(owed(me))}`;
+    const L=Math.max(due(),...D.payments.map(p=>(+p.month.slice(0,4)-2026)*12+ +p.month.slice(5)-9));
+    $('v').innerHTML='<div class="c"><b>আমার হিসাব</b>'+Array.from({length:L},(_,i)=>{const k=key(i),p=net(me,k)>0;return p||i<due()?`<div class="r"><span>${mon(k)}</span><span class="${p?'':'due'}">${p?'✓ জমা':'বাকি'}</span></div>`:''}).join('')+'</div>';
+    return;
+  }
   $('h').innerHTML=`মোট জমা<b>${tk(sum(D.payments))}</b>সদস্য ${bn(M.length)}/50, ${mon(cur).split(' ')[0]} মাসে বাকি ${bn(M.length-paid(cur))} জন`;
   let h=C.notice?`<div class="c">${esc(C.notice)}</div>`:'';
   h+='<nav>'+[['dash','ড্যাশবোর্ড'],['all','সব সদস্য'],['me','আমার হিসাব'],...(D.admin?[['admin','ক্যাশিয়ার']]:[])].map(([t,l])=>`<button data-t="${t}" class="${t==tab?'on':''}">${l}</button>`).join('')+'</nav>';
@@ -54,19 +61,20 @@ function render(){
     h+=pick+'<div class="g">'+card(tk(net(me)),'আমার মোট জমা')+card('<span class="due">'+tk(owed(me))+'</span>','আমার বাকি')+'</div>'+`<div class="c">${esc(m.name)}<br>ফোন: ${esc(m.phone)}<br>ঠিকানা: ${esc(m.address)}</div><div class="c">`+Array.from({length:last},(_,i)=>`<div class="r"><span>${key(i)}</span><span>${net(me,key(i))>0?'✓ জমা':'বাকি'}</span></div>`).join('')+'</div><div class="c">কে কখন এন্ট্রি দিল'+D.payments.filter(p=>p.no==me).map(p=>`<div class="r"><span>${p.month} (${tk(p.amount)})</span><span>${esc(p.by)}, ${esc(p.time)}</span></div>`).join('')+'</div>';
   }
   if(tab=='admin'&&D.admin)h+=pick+`<div class="c"><b>মাস বেছে টিক দিন</b>${Array.from({length:Math.max(due()+24,0)},(_,i)=>{const k=key(i),p=net(me,k)>0;return `<label class="r"><span><input type="checkbox" value="${k}" data-p="${p?1:0}"> ${new Date(k+'-01T00:00').toLocaleDateString('bn-BD',{month:'long'})} ${k.slice(0,4)}</span><span class="${!p&&i<due()?'due':''}">${p?'✓ জমা':i<due()?'বাকি':'অগ্রিম'}</span></label>`}).join('')}<button data-pay="m">টিক দেওয়া মাসের জমা দিন</button><button data-undo="m">টিক দেওয়া মাসের জমা বাতিল</button></div>
-  <div class="c">সদস্যের তথ্য<input id="n" placeholder="নাম" value="${esc(m.name)}"><input id="p" placeholder="ফোন" value="${esc(m.phone)}"><input id="a" placeholder="ঠিকানা" value="${esc(m.address)}"><button data-save="old">সংরক্ষণ</button><button data-save="new">নতুন সদস্য হিসেবে যোগ</button></div>`;
+  <div class="c">আমার (ক্যাশিয়ার) নতুন PIN<input id="np" type="password" inputmode="numeric" placeholder="৪-৮ সংখ্যা"><button data-pin="1">আমার PIN বদলান</button></div><div class="c">সদস্যের তথ্য<input id="mp" type="password" inputmode="numeric" placeholder="সদস্যের নতুন PIN (না বদলালে খালি)"><input id="n" placeholder="নাম" value="${esc(m.name)}"><input id="p" placeholder="ফোন" value="${esc(m.phone)}"><input id="a" placeholder="ঠিকানা" value="${esc(m.address)}"><button data-save="old">সংরক্ষণ</button><button data-save="new">নতুন সদস্য হিসেবে যোগ</button></div>`;
   $('v').innerHTML='<div class="'+(tab!=shown?'in':'')+'">'+h+'</div>';shown=tab;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.id=='go'){pin=$('pin').value;D=null;b.innerHTML='<span class="spin"></span>যাচাই হচ্ছে…';send({action:'get'})}
+  if(b.id=='go'){pin=$('pin').value;who=$('ln').value.trim();tab='dash';D=null;b.innerHTML='<span class="spin"></span>যাচাই হচ্ছে…';send({action:'get'})}
   else if(d.t){tab=d.t;render()}
   else if(d.pay||d.undo){
     const months=[...document.querySelectorAll('input[data-p="'+(d.pay?0:1)+'"]:checked')].map(x=>x.value),n=months.length;
     if(!n)alert(d.pay?'বাকি বা অগ্রিম মাসে টিক দিন':'জমা হওয়া মাসে টিক দিন');
     else if(confirm(me+' নম্বর সদস্যের '+n+' মাসের '+(d.pay?'জমা (৳'+n*FEE+')?':'জমা বাতিল?'))){b.textContent='অপেক্ষা করুন…';send({action:d.pay?'payMonths':'undoMonths',no:me,months})}
   }
-  else if(d.save)send({action:'save',no:d.save=='new'?0:me,name:$('n').value,phone:$('p').value,address:$('a').value});
+  else if(d.pin){const v=$('np').value;if(!/^\d{4,8}$/.test(v))alert('৪-৮ সংখ্যার পিন দিন');else api({action:'myPin',newPin:v}).then(()=>{pin=v;alert('PIN বদলেছে');render()}).catch(e=>alert(e.message))}
+  else if(d.save)send({action:'save',mpin:$('mp').value,no:d.save=='new'?0:me,name:$('n').value,phone:$('p').value,address:$('a').value});
 });
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')$('go').click()});
 document.addEventListener('change',e=>{if(e.target.id=='who'){me=+e.target.value;try{localStorage.setItem('me',me)}catch{};render()}});
